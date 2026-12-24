@@ -2,6 +2,8 @@
 
 Integer money arithmetic written in [Rattle](https://github.com/anthropics/rattle), with AnTT specifications and proofs checked at build time (zero axioms, zero foreign code). Amounts are non-negative `u64` cents.
 
+Need something built in Rattle? [I take on small tools, full programs and ports](https://www.fiverr.com/rafi_automation/build-your-software-in-rattle-the-new-anthropic-programming-language).
+
 ```sh
 $ centproof split 10000 3
 3334 3333 3333
