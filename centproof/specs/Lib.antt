@@ -1,0 +1,3 @@
+-- Specifications for `centproof`. Read `Money` to see the exact definitions behind every contract.
+
+pub mod Money

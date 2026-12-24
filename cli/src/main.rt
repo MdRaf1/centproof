@@ -1,0 +1,192 @@
+//! Command-line interface for `centproof` (unproved `#[unconfined]` glue).
+//!
+//! Usage:
+//!   centproof sum [n1 n2 ...]
+//!   centproof split <total> <n>       (1 <= n <= 1_000_000)
+//!   centproof pct <amount> <bps> <down|half-up|half-even>
+//!   centproof batch                   (test-only, unproved: one subcommand per stdin line)
+
+#![targets("x86_64-linux")]
+#![dialect(Rust)]
+
+use std::env;
+use std::io::{self, Read};
+use std::process::ExitCode;
+use std::str::FromStr;
+
+use centproof::{Rounding, allocate, checked_sum, percent_of};
+
+const MAX_CLI_SPLIT: u64 = 1_000_000;
+
+fn parse_u64(text: &str) -> Result<u64, ()> {
+    u64::from_str(text).map_err(|_| ())
+}
+
+fn parse_rounding(text: &str) -> Result<Rounding, ()> {
+    match text {
+        "down" => Ok(Rounding::Down),
+        "half-up" => Ok(Rounding::HalfUp),
+        "half-even" => Ok(Rounding::HalfEven),
+        _ => Err(()),
+    }
+}
+
+#[unconfined]
+fn print_parts(parts: &Vec<u64>) {
+    let mut i: usize = 0;
+    while i < parts.len() {
+        if i > 0 {
+            print!(" ");
+        }
+        print!("{}", parts[i]);
+        i += 1;
+    }
+    println!();
+}
+
+#[unconfined]
+fn dispatch_one(args: &[&str], batch_mode: bool) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: centproof <sum|split|pct|batch> [args...]");
+        return ExitCode::from(2);
+    }
+    match args[0] {
+        "sum" => {
+            let mut lines: Vec<u64> = Vec::new();
+            let mut i: usize = 1;
+            while i < args.len() {
+                let Ok(value) = parse_u64(args[i]) else {
+                    eprintln!("error: invalid u64: {}", args[i]);
+                    return ExitCode::from(2);
+                };
+                lines.push(value);
+                i += 1;
+            }
+            match checked_sum(&lines) {
+                Some(total) => {
+                    println!("{total}");
+                    ExitCode::SUCCESS
+                }
+                None => {
+                    if batch_mode {
+                        println!("overflow");
+                    } else {
+                        eprintln!("error: overflow");
+                    }
+                    ExitCode::from(1)
+                }
+            }
+        }
+        "split" => {
+            if args.len() != 3 {
+                eprintln!("usage: centproof split <total> <n>");
+                return ExitCode::from(2);
+            }
+            let Ok(total) = parse_u64(args[1]) else {
+                eprintln!("error: invalid total: {}", args[1]);
+                return ExitCode::from(2);
+            };
+            let Ok(n) = parse_u64(args[2]) else {
+                eprintln!("error: invalid n: {}", args[2]);
+                return ExitCode::from(2);
+            };
+            if n == 0 {
+                eprintln!("error: n must be at least 1");
+                return ExitCode::from(2);
+            }
+            if n > MAX_CLI_SPLIT {
+                eprintln!("error: n must be at most {MAX_CLI_SPLIT}");
+                return ExitCode::from(2);
+            }
+            let parts = allocate(total, n);
+            print_parts(&parts);
+            ExitCode::SUCCESS
+        }
+        "pct" => {
+            if args.len() != 4 {
+                eprintln!("usage: centproof pct <amount> <bps> <down|half-up|half-even>");
+                return ExitCode::from(2);
+            }
+            let Ok(amount) = parse_u64(args[1]) else {
+                eprintln!("error: invalid amount: {}", args[1]);
+                return ExitCode::from(2);
+            };
+            let Ok(bps) = parse_u64(args[2]) else {
+                eprintln!("error: invalid bps: {}", args[2]);
+                return ExitCode::from(2);
+            };
+            let Ok(mode) = parse_rounding(args[3]) else {
+                eprintln!(
+                    "error: invalid mode: {} (expected down, half-up, or half-even)",
+                    args[3]
+                );
+                return ExitCode::from(2);
+            };
+            match percent_of(amount, bps, mode) {
+                Some(value) => {
+                    println!("{value}");
+                    ExitCode::SUCCESS
+                }
+                None => {
+                    if batch_mode {
+                        println!("overflow");
+                    } else {
+                        eprintln!("error: overflow");
+                    }
+                    ExitCode::from(1)
+                }
+            }
+        }
+        other => {
+            eprintln!("error: unknown command: {other}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+#[unconfined]
+fn run_command(args: &[&str]) -> ExitCode {
+    if args.is_empty() {
+        eprintln!("usage: centproof <sum|split|pct|batch> [args...]");
+        return ExitCode::from(2);
+    }
+    if args[0] == "batch" {
+        if args.len() != 1 {
+            eprintln!("usage: centproof batch");
+            return ExitCode::from(2);
+        }
+        let mut input = String::new();
+        if io::stdin().read_to_string(&mut input).is_err() {
+            eprintln!("error: failed to read stdin");
+            return ExitCode::from(2);
+        }
+        for raw_line in input.lines() {
+            let line = raw_line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let tokens: Vec<&str> = line.split_whitespace().collect();
+            let status = dispatch_one(tokens.as_slice(), true);
+            if status == ExitCode::from(2) {
+                return status;
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+    dispatch_one(args, false)
+}
+
+#[unconfined]
+fn main() -> ExitCode {
+    let mut owned: Vec<String> = Vec::new();
+    for arg in env::args() {
+        owned.push(arg);
+    }
+    let mut refs: Vec<&str> = Vec::new();
+    let mut i: usize = 1;
+    while i < owned.len() {
+        refs.push(owned[i].as_str());
+        i += 1;
+    }
+    run_command(refs.as_slice())
+}

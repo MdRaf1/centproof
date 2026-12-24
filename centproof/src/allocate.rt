@@ -1,0 +1,32 @@
+//! Penny-conserving equal allocation of integer cents.
+
+ghost { use Rattle.centproof.specs.Money as twin };
+ghost { from native.List use get_elem? };
+
+/// Splits `total` cents across `n` recipients (`n >= 1`) without losing or creating a cent:
+/// the first `total % n` parts are `total / n + 1` and the remaining parts are `total / n`.
+#[total]
+pub fn allocate(total: u64, n: u64) -> Vec<u64>
+    requires { 1 ≤ n }
+    ensures exact { result ≡ twin.allocate_spec total n }
+    ensures len { length result ≡ n }
+    ensures conserved { twin.list_sum result ≡ total }
+    ensures parts {
+        (i : ℕ) → i < n →
+        get_elem? result i ≡ Some (cond (ltb i (total % n)) (total / n + 1) (total / n))
+    }
+{
+    let q: u64 = total / n;
+    let r: u64 = total % n;
+    let mut out: Vec<u64> = Vec::new();
+    let mut i: u64 = 0;
+    while i < n {
+        if i < r {
+            out.push(q + 1);
+        } else {
+            out.push(q);
+        }
+        i += 1;
+    }
+    out
+}

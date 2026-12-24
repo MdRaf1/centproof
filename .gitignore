@@ -1,0 +1,6 @@
+/bazel-*
+/user.bazelrc
+/MODULE.bazel.lock
+/CLAUDE.md
+__pycache__/
+*.pyc

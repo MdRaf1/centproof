@@ -1,0 +1,38 @@
+-- Loop invariants and termination measures for `centproof`.
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌≤◌
+from native.Bool use leb
+from native.List use drop, length, replicate
+from std.Bool use cond
+from std.List use List, ◌++◌
+from std.Path use ◌≡◌
+use Rattle.centproof.crate.given {𝓁} as given
+use Rattle.centproof.specs.Money as money
+
+-- Prefix of `allocate_spec total n` after `i` iterations (`0 ≤ i ≤ n`).
+abbrev pub allocate_prefix : ℕ → ℕ → ℕ → List ℕ
+allocate_prefix total n i =
+    let q = total / n in
+    let r = total % n in
+    cond (leb i r) (replicate i (q + 1)) (replicate r (q + 1) ++ replicate (i - r) q)
+
+-- What has been summed so far plus the sum of the remaining suffix equals the total sum.
+abbrev pub sum-checked_sum : given.sum-checked_sum-given
+sum-checked_sum = record {
+  loop-i = λ now.
+      (now.i ≤ length now.slice.now)
+      × (now.total + money.list_sum (drop now.i now.slice.now) ≡ money.list_sum now.slice.now);
+  loop-i-measure = λ now. length now.slice - now.i;
+}
+
+-- After `i` steps, `out` equals the first `i` entries of `allocate_spec total n`.
+abbrev pub allocate-allocate : given.allocate-allocate-given
+allocate-allocate = record {
+  loop-i = λ now.
+      (now.i ≤ now.n)
+      × (now.out ≡ allocate_prefix now.total now.n now.i);
+  loop-i-measure = λ now. now.n - now.i;
+}

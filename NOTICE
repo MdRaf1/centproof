@@ -1,0 +1,29 @@
+centproof
+Copyright 2026 the centproof authors
+
+Licensed under the Apache License, Version 2.0, which is in LICENSE.
+
+---
+
+This repository adapts its Bazel workspace setup, policy checker, verification
+script, differential test harness, and planted-bug refusal harness from
+coilback (https://github.com/iluebbe/coilback), whose NOTICE states:
+
+    coilback
+    Copyright 2026 the coilback authors
+
+    Licensed under the Apache License, Version 2.0, which is in LICENSE.
+
+Files in centproof adapted from iluebbe/coilback:
+- .bazelrc
+- .bazelversion
+- .gitattributes
+- .gitignore
+- MODULE.bazel
+- centproof/BUILD.bazel
+- cli/BUILD.bazel
+- ci/check_policy.py
+- ci/verify.sh
+- tests/bugs.py
+- tests/differential.py
+- tests/refused.py

@@ -1,0 +1,29 @@
+//! Proved integer money arithmetic in Rattle.
+//!
+//! Every public pure function is `#[total]` and carries a full functional contract against
+//! `specs/Money.antt`.
+
+#![targets("x86_64-linux")]
+#![total]
+
+/// Rounding mode for basis-point percentage calculations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rounding {
+    /// Truncate toward zero (`q`).
+    Down,
+    /// Round to nearest; ties (`rem == 5000`) round up (`q + 1`).
+    HalfUp,
+    /// Banker's rounding: round to nearest; ties (`rem == 5000`) round to even (`q + (q % 2)`).
+    HalfEven,
+}
+
+pub mod allocate;
+pub mod percent;
+pub mod sum;
+
+pub use allocate::allocate;
+pub use percent::percent_of;
+pub use sum::checked_sum;
+
+#[cfg(test)]
+mod tests;

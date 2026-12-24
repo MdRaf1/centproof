@@ -1,0 +1,30 @@
+//! Overflow-checked summation of integer cent line items.
+
+ghost { use Rattle.centproof.specs.Money as twin };
+
+/// Sums `lines` exactly over ℕ, returning `Some(s)` iff the exact sum fits in `u64`,
+/// and `None` iff it overflows `u64`.
+#[total]
+pub fn checked_sum(lines: &Vec<u64>) -> Option<u64>
+    ensures exact { result ≡ twin.checked_sum_spec lines.now }
+    ensures fits {
+        (s : ℕ) → result ≡ Some s →
+        (s ≡ twin.list_sum lines.now) × (twin.list_sum lines.now < 2 ^ 64)
+    }
+    ensures overflows { result ≡ None → 2 ^ 64 ≤ twin.list_sum lines.now }
+{
+    let slice = lines.as_slice();
+    let mut total: u64 = 0;
+    let mut i: usize = 0;
+    while i < slice.len() {
+        let item = slice[i];
+        match total.checked_add(item) {
+            Some(next) => {
+                total = next;
+            }
+            None => return None,
+        }
+        i += 1;
+    }
+    Some(total)
+}

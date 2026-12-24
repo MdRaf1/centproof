@@ -1,0 +1,69 @@
+//! Unit test vectors for `checked_sum`, `allocate`, and `percent_of`.
+
+use crate::{Rounding, allocate, checked_sum, percent_of};
+
+#[test]
+#[partial]
+fn checked_sum_cases() {
+    let empty: Vec<u64> = Vec::new();
+    assert!(checked_sum(&empty) == Some(0));
+
+    let mut lines = Vec::new();
+    lines.push(1999);
+    lines.push(250);
+    lines.push(1);
+    assert!(checked_sum(&lines) == Some(2250));
+
+    let mut exact_max = Vec::new();
+    exact_max.push(u64::MAX);
+    exact_max.push(0);
+    assert!(checked_sum(&exact_max) == Some(u64::MAX));
+
+    let mut overflow = Vec::new();
+    overflow.push(u64::MAX);
+    overflow.push(1);
+    assert!(checked_sum(&overflow) == None);
+}
+
+#[test]
+#[partial]
+fn allocate_cases() {
+    let parts = allocate(10000, 3);
+    assert!(parts.len() == 3);
+    assert!(parts[0] == 3334);
+    assert!(parts[1] == 3333);
+    assert!(parts[2] == 3333);
+
+    let zero_split = allocate(0, 4);
+    assert!(zero_split.len() == 4);
+    assert!(zero_split[0] == 0);
+    assert!(zero_split[3] == 0);
+
+    let one_part = allocate(u64::MAX, 1);
+    assert!(one_part.len() == 1);
+    assert!(one_part[0] == u64::MAX);
+}
+
+#[test]
+#[partial]
+fn percent_of_cases() {
+    // 1999 * 750 = 1_499_250 -> q = 149, rem = 9250
+    assert!(percent_of(1999, 750, Rounding::Down) == Some(149));
+    assert!(percent_of(1999, 750, Rounding::HalfUp) == Some(150));
+    assert!(percent_of(1999, 750, Rounding::HalfEven) == Some(150));
+
+    // Exact halfway tie, even quotient: 25 * 1000 = 25_000 -> q = 2, rem = 5000
+    assert!(percent_of(25, 1000, Rounding::Down) == Some(2));
+    assert!(percent_of(25, 1000, Rounding::HalfUp) == Some(3));
+    assert!(percent_of(25, 1000, Rounding::HalfEven) == Some(2));
+
+    // Exact halfway tie, odd quotient: 35 * 1000 = 35_000 -> q = 3, rem = 5000
+    assert!(percent_of(35, 1000, Rounding::Down) == Some(3));
+    assert!(percent_of(35, 1000, Rounding::HalfUp) == Some(4));
+    assert!(percent_of(35, 1000, Rounding::HalfEven) == Some(4));
+
+    // Boundary around u64::MAX without intermediate overflow
+    assert!(percent_of(u64::MAX, 10000, Rounding::Down) == Some(u64::MAX));
+    assert!(percent_of(u64::MAX, 10001, Rounding::Down) == None);
+    assert!(percent_of(u64::MAX, 0, Rounding::HalfEven) == Some(0));
+}

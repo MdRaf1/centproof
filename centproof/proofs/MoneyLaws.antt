@@ -1,0 +1,64 @@
+-- Mathematical laws about `specs.Money` (`list_sum`, `allocate_spec`, `round_bps`).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
+from Rattle.centproof.specs.Money use allocate_spec, list_sum
+from native.Bool use leb, ltb
+from native.List use
+    get_elem?, get_elem?-eq-get_or, get_or, get_or-append, get_or-append_right, get_or-replicate,
+    length, length-append, length-replicate, replicate, replicate-append-replicate
+from std.Bool use cond
+from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
+from std.Option use some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- `list_sum` distributes over list concatenation.
+pub list_sum-append : (xs ys : List ℕ) → list_sum (xs ++ ys) ≡ list_sum xs + list_sum ys
+list_sum-append [] ys = omega
+list_sum-append (x ∷ xs) ys = omega (list_sum-append xs ys)
+
+-- The exact sum of `k` copies of `v` is `k * v`.
+pub list_sum-replicate : (k v : ℕ) → list_sum (replicate k v) ≡ k * v
+unfolding replicate
+list_sum-replicate zero v = omega
+list_sum-replicate (suc k) v = omega (list_sum-replicate k v)
+
+-- `allocate_spec total n` has length `n` whenever `1 ≤ n`.
+pub allocate_spec-length : (total n : ℕ) → 1 ≤ n → length (allocate_spec total n) ≡ n
+allocate_spec-length total n pos =
+    let r = total % n in
+    let q = total / n in
+    grind only (pos, length-append (replicate r (q + 1)) (replicate (n - r) q),
+      length-replicate r (q + 1), length-replicate (n - r) q)
+
+-- The parts of `allocate_spec total n` sum to `total` exactly whenever `1 ≤ n`.
+pub allocate_spec-sum : (total n : ℕ) → 1 ≤ n → list_sum (allocate_spec total n) ≡ total
+allocate_spec-sum total n pos =
+    let r = total % n in
+    let q = total / n in
+    let split = list_sum-append (replicate r (q + 1)) (replicate (n - r) q) in
+    let left = list_sum-replicate r (q + 1) in
+    let right = list_sum-replicate (n - r) q in
+    grind only (pos, split, left, right)
+
+-- Entry `i` of `allocate_spec total n` is `total / n + 1` for `i < total % n`, and `total / n` otherwise.
+pub allocate_spec-at : (total n i : ℕ)
+    → 1 ≤ n
+    → i < n
+    → get_elem? (allocate_spec total n) i ≡ some (cond (ltb i (total % n)) (total / n + 1) (total / n))
+allocate_spec-at total n i pos bound =
+    let r = total % n in
+    let q = total / n in
+    let xs = allocate_spec total n in
+    let len_is = allocate_spec-length total n pos in
+    let at_is = get_elem?-eq-get_or xs 0 {n = i} (omega only (bound, len_is)) in
+    grind only (pos, bound, at_is,
+      length-replicate r (q + 1), length-replicate (n - r) q,
+      get_or-append (replicate r (q + 1)) (replicate (n - r) q) 0 i,
+      get_or-append_right (replicate r (q + 1)) (replicate (n - r) q) 0 i,
+      get_or-replicate (q + 1) 0 {i = i} r,
+      get_or-replicate q 0 {i = i - r} (n - r))
+
+-- Appending one element extends `replicate k v` to `replicate (k + 1) v`.
+pub replicate-snoc : (k v : ℕ) → replicate k v ++ [ v ] ≡ replicate (k + 1) v
+unfolding replicate
+replicate-snoc k v = replicate-append-replicate k 1 v

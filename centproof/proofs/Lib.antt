@@ -1,0 +1,37 @@
+-- Default tactic and per-goal proofs for `centproof`.
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+
+mod MoneyLaws
+
+from Rattle.centproof.crate.needs use allocate-allocate-returns-clause-parts-goal
+from Rattle.centproof.crate.proofs.MoneyLaws use
+    allocate_spec-at, allocate_spec-length, allocate_spec-sum, list_sum-append, list_sum-replicate,
+    replicate-snoc
+from Rattle.centproof.specs.Money use allocate_spec
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_next
+from native.List use drop_of_length-le
+from std.List use append-nil, append_assoc
+from std.Path use ◌≡◌
+
+pub ruleset default_tactic = (
+    auto,
+    append-nil,
+    append_assoc,
+    drop_next,
+    drop_of_length-le,
+    list_sum-append,
+    list_sum-replicate,
+    allocate_spec-length,
+    allocate_spec-sum,
+    allocate_spec-at,
+    replicate-snoc
+)
+
+pub allocate-allocate-returns-clause-parts : allocate-allocate-returns-clause-parts-goal {𝓁}
+allocate-allocate-returns-clause-parts known i bound =
+    let is_spec : known.loop-i.out ≡ allocate_spec known.args.total known.args.n =
+      grind default_tactic in
+    rw is_spec (allocate_spec-at known.args.total known.args.n i known.requires bound)

@@ -1,0 +1,45 @@
+//! Basis-points percentage calculation with exact rounding and no intermediate overflow.
+
+use crate::Rounding;
+
+ghost { use Rattle.centproof.specs.Money as twin };
+
+/// Computes `amount * bps / 10000` over ℕ using `u128` intermediate arithmetic (no intermediate
+/// overflow since `(2^64 - 1)^2 < 2^128`), applies `mode`, and returns `Some(r)` iff `r < 2^64`.
+#[total]
+pub fn percent_of(amount: u64, bps: u64, mode: Rounding) -> Option<u64>
+    ensures exact { result ≡ twin.percent_of_spec amount bps mode }
+    ensures fits {
+        (r : ℕ) → result ≡ Some r →
+        (r ≡ twin.round_bps amount bps mode) × (r < 2 ^ 64)
+    }
+    ensures overflows { result ≡ None → 2 ^ 64 ≤ twin.round_bps amount bps mode }
+{
+    let x: u128 = (amount as u128) * (bps as u128);
+    let q: u128 = x / 10000u128;
+    let rem: u128 = x % 10000u128;
+    let rounded: u128 = match mode {
+        Rounding::Down => q,
+        Rounding::HalfUp => {
+            if rem >= 5000u128 {
+                q + 1u128
+            } else {
+                q
+            }
+        }
+        Rounding::HalfEven => {
+            if rem > 5000u128 {
+                q + 1u128
+            } else if rem < 5000u128 {
+                q
+            } else {
+                q + (q % 2u128)
+            }
+        }
+    };
+    if rounded <= u64::MAX as u128 {
+        Some(rounded as u64)
+    } else {
+        None
+    }
+}

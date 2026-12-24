@@ -1,0 +1,9 @@
+"""Proved money arithmetic in Rattle."""
+
+module(
+    name = "centproof",
+    version = "0.1.0",
+)
+
+# Rattle is in no registry. user.bazelrc overrides this with a local checkout (e.g. ~/rattle/rattle).
+bazel_dep(name = "rattle")

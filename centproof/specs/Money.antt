@@ -1,0 +1,51 @@
+-- Exact mathematical specifications over ℕ for integer cent arithmetic.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
+from Rattle.centproof.types use Down, HalfEven, HalfUp, Rounding
+from native.Bool use leb, ltb
+from native.List use replicate
+from std.Bool use cond
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+
+-- Exclusive upper bound of `u64` (2^64).
+abbrev pub u64_limit : ℕ
+u64_limit = 2 ^ 64
+
+-- Exact sum of a list of natural numbers over ℕ.
+abbrev pub list_sum : List ℕ → ℕ
+list_sum [] = 0
+list_sum (x ∷ rest) = x + list_sum rest
+
+-- Checked sum: `some (list_sum xs)` iff the exact sum fits in `u64`, `none` otherwise.
+abbrev pub checked_sum_spec : List ℕ → Option ℕ
+checked_sum_spec xs = cond (ltb (list_sum xs) u64_limit) (some (list_sum xs)) none
+
+-- Exact equal allocation of `total` cents across `n` parts (for `n ≥ 1`):
+-- the first `total % n` parts are `total / n + 1`, and the rest are `total / n`.
+abbrev pub allocate_spec : ℕ → ℕ → List ℕ
+allocate_spec total n =
+    let q = total / n in
+    let r = total % n in
+    replicate r (q + 1) ++ replicate (n - r) q
+
+-- Exact basis-points percentage over ℕ: `x = amount * bps`, `q = x / 10000`, `rem = x % 10000`.
+--   Down     -> q
+--   HalfUp   -> q + 1 if rem >= 5000 else q
+--   HalfEven -> q + 1 if rem > 5000; q if rem < 5000; q + (q % 2) if rem == 5000
+abbrev pub round_bps : ℕ → ℕ → Rounding → ℕ
+round_bps amount bps mode =
+    let x = amount * bps in
+    let q = x / 10000 in
+    let rem = x % 10000 in
+    elim mode [
+      | Down ↦ q
+      | HalfUp ↦ cond (leb 5000 rem) (q + 1) q
+      | HalfEven ↦ cond (ltb 5000 rem) (q + 1) (cond (ltb rem 5000) q (q + q % 2))
+    ]
+
+-- Checked basis-points percentage: `some (round_bps ...)` iff it fits in `u64`, `none` otherwise.
+abbrev pub percent_of_spec : ℕ → ℕ → Rounding → Option ℕ
+percent_of_spec amount bps mode =
+    let r = round_bps amount bps mode in
+    cond (ltb r u64_limit) (some r) none
