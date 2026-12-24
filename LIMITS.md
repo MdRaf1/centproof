@@ -2,7 +2,7 @@
 
 `centproof` proves the pure arithmetic core (`//centproof:centproof`) against its AnTT specifications in `centproof/specs/`. Even with a full passing Bazel proof build, the following remain **outside** the proof guarantee:
 
-## 1. Current verification status (Phase 2)
+## 1. Current verification status
 - `checked_sum`, `allocate`, and `percent_of` (`//centproof:centproof`), along with `//centproof:centproof_test` and memory-safety of `//cli:centproof_cli`, pass a full proved `bazel build //...` with zero axioms, zero unproved modules, and zero FFI.
 - Everything listed in sections 2–5 below is **not** covered by those proofs.
 
@@ -27,4 +27,4 @@ Per Rattle's `THREAT_MODEL.md`:
 - **Time and side channels**: No constant-time or complexity guarantees are stated or proved.
 
 ## 5. Specification review
-- The AnTT specifications in `centproof/specs/Money.antt` define what the proofs will establish. They have not yet undergone independent review, and a bug in a specification would still "prove" cleanly. `tests/reference.py`, `tests/differential.py`, and `tests/bugs.py` / `tests/refused.py` cross-check the specs and contracts against independent Python definitions and planted mutations.
+- The AnTT specifications in `centproof/specs/Money.antt` define what the proofs establish. They have not yet undergone independent review, and a bug in a specification would still "prove" cleanly. `tests/reference.py`, `tests/differential.py`, and `tests/bugs.py` / `tests/refused.py` cross-check the specs and contracts against independent Python definitions and planted mutations.

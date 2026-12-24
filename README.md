@@ -18,6 +18,20 @@ $ centproof sum 1999 250 100
 2349
 ```
 
+## Try it
+
+For x86-64 Linux (x86-64-v3 CPU with AVX2; statically linked, tested on Ubuntu 20.04, Ubuntu 24.04, Debian 12, and Alpine Linux):
+
+```sh
+curl -LO https://github.com/MdRaf1/centproof/releases/download/v0.1.0/centproof-0.1.0-x86_64-linux.tar.gz
+curl -LO https://github.com/MdRaf1/centproof/releases/download/v0.1.0/SHA256SUMS
+sha256sum --check SHA256SUMS
+tar -xzf centproof-0.1.0-x86_64-linux.tar.gz
+./centproof-0.1.0-x86_64-linux/centproof split 10000 3
+```
+
+Running a prebuilt binary does not check the proofs. To verify the proofs from source, see [How to check it yourself](#how-to-check-it-yourself).
+
 ## Proved functions
 
 All three functions in `centproof/` are marked `#[total]` (no panics, terminating) and proved against `centproof/specs/Money.antt`.
